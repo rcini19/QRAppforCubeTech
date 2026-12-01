@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+
+# Environment variables (never commit real secrets!)
+.env
+.env.local
+.env.*.local
+
+# Database files
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
+*.db
+*.db-journal
+
+# Misc
+.DS_Store
+*.log
+npm-debug.log*
+.vercel

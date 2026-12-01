@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id            String         @id @default(cuid())
+  title         String
+  description   String
+  venue         String
+  startsAt      DateTime       @map("starts_at")
+  endsAt        DateTime       @map("ends_at")
+  capacity      Int
+  status        String         @default("published") // draft | published | closed
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  registrations Registration[]
+
+  @@map("events")
+}
+
+model Registration {
+  id            String     @id @default(cuid())
+  eventId       String     @map("event_id")
+  event         Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  fullName      String     @map("full_name")
+  email         String
+  mobile        String
+  ticketCode    String     @unique @map("ticket_code")
+  status        String     @default("confirmed") // confirmed | checked_in | waitlisted | cancelled
+  registeredAt  DateTime   @default(now()) @map("registered_at")
+  checkedInAt   DateTime?  @map("checked_in_at")
+  checkedInById String?    @map("checked_in_by")
+  checkedInBy   StaffUser? @relation("CheckedInBy", fields: [checkedInById], references: [id])
+  cancelledAt   DateTime?  @map("cancelled_at")
+  promotedAt    DateTime?  @map("promoted_at")
+
+  @@index([eventId, status])
+  @@index([eventId, email])
+  @@map("registrations")
+}
+
+model StaffUser {
+  id            String         @id @default(cuid())
+  name          String
+  username      String         @unique
+  passwordHash  String         @map("password_hash")
+  role          String         @default("organizer") // organizer | door_staff
+  createdAt     DateTime       @default(now()) @map("created_at")
+  checkIns      Registration[] @relation("CheckedInBy")
+  auditLogs     AuditLog[]
+
+  @@map("staff_users")
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  staffUserId String?    @map("staff_user_id")
+  staffUser   StaffUser? @relation(fields: [staffUserId], references: [id])
+  action      String
+  targetId    String     @map("target_id")
+  details     String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
