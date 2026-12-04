@@ -10,7 +10,7 @@ A full-stack web application where organizers create capacity-limited events, at
 
 - **Framework:** Next.js 15 (App Router) + React 19 + TypeScript
 - **Styling:** Tailwind CSS (mobile-first, accessible status banners with icon + text + color)
-- **Database & ORM:** Prisma 6 + SQLite (with SQL migrations & partial unique index; works out-of-the-box locally and via Docker/Render with zero external DB setup)
+- **Database & ORM:** Prisma 6 + **Supabase PostgreSQL** (transaction pooler for runtime + session pooler for migrations, with SQL migrations and a partial unique index for data integrity)
 - **Validation & Security:** Zod (client + server validation), `bcryptjs` (password hashing), HMAC-SHA256 HTTP-only session cookies, sliding-window rate limiting
 - **QR & Camera:** `qrcode` (QR generation), `html5-qrcode` (live mobile/desktop camera scanning with 2s auto-reset & manual fallback)
 - **Email Sandbox:** `nodemailer` (supports Mailtrap / Resend SMTP via `.env`, or automatic **Ethereal Email** sandbox with instant preview URLs when `SMTP_HOST` is blank)
@@ -74,7 +74,7 @@ Defined in `prisma/schema.prisma` and `prisma/migrations/`:
 | `audit_logs` | `id`, `staff_user_id`, `action`, `target_id`, `details`, `created_at` |
 
 ### Partial Unique Index (Duplicate Email Rule)
-A SQLite partial unique index enforces one active registration per email per event while allowing cancelled attendees to re-register:
+A PostgreSQL partial unique index enforces one active registration per email per event while allowing cancelled attendees to re-register:
 ```sql
 CREATE UNIQUE INDEX "registrations_active_event_email_idx"
 ON "registrations"("event_id", lower("email"))
@@ -110,14 +110,22 @@ WHERE "status" IN ('confirmed', 'checked_in', 'waitlisted');
 
 ---
 
-## HTTPS Deployment (Render / Docker)
+## HTTPS Deployment (Vercel + Supabase, or Render)
 
-Camera QR scanning in mobile browsers requires **HTTPS**. This repository includes a production `Dockerfile` and `render.yaml` blueprint:
+Camera QR scanning in mobile browsers requires **HTTPS**.
 
-1. Push this repo to GitHub.
-2. In [Render](https://render.com), click **New → Blueprint** and connect the repository (or **New → Web Service** using the `Dockerfile`).
-3. Set `APP_BASE_URL` to your `https://<your-app>.onrender.com` URL (and optional Mailtrap/Resend SMTP env vars).
-4. On boot, the container automatically runs `prisma migrate deploy`, seeds initial demo events/staff if the DB is empty, and serves the app over Render's managed HTTPS.
+### Option 1: Vercel + Supabase (Recommended — Free & Fastest)
+1. Import this GitHub repo in [Vercel](https://vercel.com/new).
+2. Add the environment variables from `.env.example`:
+   - `DATABASE_URL` (Supabase Transaction Pooler URL with `?pgbouncer=true`)
+   - `DIRECT_URL` (Supabase Session Pooler URL)
+   - `SESSION_SECRET` and `QR_SIGNING_SECRET` (long random hex strings)
+   - `APP_BASE_URL` (your `https://<project>.vercel.app` URL)
+   - Optional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`
+3. Deploy — `npm run build` automatically runs `prisma generate && next build`, and Vercel serves the app over HTTPS.
+
+### Option 2: Render (Docker)
+This repository also includes a production `Dockerfile` and `render.yaml` blueprint. Connect the repo in Render, set `DATABASE_URL`, `DIRECT_URL`, and `APP_BASE_URL`, and deploy.
 
 ---
 
@@ -175,5 +183,4 @@ npx tsx scripts/verify-l3.ts
 ---
 
 ## Known Limitations
-- In-memory rate limiting resets on server restart (for multi-instance horizontal scaling, swap to Redis/Upstash).
-- SQLite on Render's free tier uses an ephemeral filesystem across redeploys; attach a Render Persistent Disk or switch Prisma's `provider` to `postgresql` (e.g., Neon/Supabase) for durable production storage.
+- In-memory rate limiting resets on serverless cold starts / server restarts (for multi-instance horizontal scaling, swap to Redis/Upstash).

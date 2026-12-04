@@ -8,7 +8,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        value: file:/app/prisma/prod.db
+        sync: false
+      - key: DIRECT_URL
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: QR_SIGNING_SECRET

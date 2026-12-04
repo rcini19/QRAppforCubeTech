@@ -76,7 +76,8 @@ export async function POST(
             event: reg.event,
           },
         };
-      })
+      },
+      { maxWait: 10000, timeout: 15000 })
     );
 
     if (result.status === 200 && "registration" in result.body) {
