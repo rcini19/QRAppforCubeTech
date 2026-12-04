@@ -39,10 +39,17 @@ export default async function StaffCheckInPage({
       .length,
   }));
 
+  const now = new Date();
+  const defaultEventId =
+    eventId ??
+    events.find((ev) => ev.title.includes("Cebu Dev Meetup"))?.id ??
+    events.find((ev) => ev.endsAt >= now)?.id ??
+    events[0]?.id;
+
   return (
     <div>
       <StaffNav staff={staff} />
-      <CheckInClient events={options} initialEventId={eventId} />
+      <CheckInClient events={options} initialEventId={defaultEventId} />
     </div>
   );
 }
