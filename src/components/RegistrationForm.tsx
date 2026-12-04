@@ -87,10 +87,10 @@ export function RegistrationForm({
     return (
       <div className="space-y-5">
         <div
-          className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+          className={`flex items-start gap-3 rounded-2xl border p-4 text-sm shadow-soft ${
             isWaitlisted
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-emerald-200 bg-emerald-50 text-emerald-900"
+              ? "border-amber-200 bg-amber-50 text-amber-950"
+              : "border-emerald-200 bg-emerald-50 text-emerald-950"
           }`}
         >
           {isWaitlisted ? (
@@ -99,22 +99,22 @@ export function RegistrationForm({
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
           )}
           <div>
-            <p className="font-semibold">
+            <p className="font-bold">
               {isWaitlisted
                 ? `Added to the waitlist (#${ticket.waitlistPosition ?? 1})`
-                : "You're registered!"}
+                : "Registration confirmed!"}
             </p>
-            <p className="mt-0.5 opacity-90">
+            <p className="mt-0.5 text-xs sm:text-sm opacity-90">
               Save your code{" "}
               <span className="font-mono font-bold">{ticket.ticketCode}</span>.
-              You can check your status or cancel anytime on the{" "}
+              Retrieve or cancel anytime via{" "}
               <Link href="/ticket" className="underline font-semibold">
                 Find Ticket
-              </Link>{" "}
-              page.
+              </Link>
+              .
             </p>
             {emailPreviewUrl && (
-              <p className="mt-1.5 text-xs">
+              <p className="mt-2 text-xs">
                 Sandbox email sent:{" "}
                 <a
                   href={emailPreviewUrl}
@@ -139,29 +139,29 @@ export function RegistrationForm({
     <form
       onSubmit={(e) => handleSubmit(e, eventBecameFull)}
       noValidate
-      className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4"
+      className="card-surface p-6 sm:p-7 space-y-5"
     >
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">
+      <div className="space-y-1">
+        <h2 className="text-lg font-bold tracking-tight text-slate-950">
           {eventBecameFull && !isEnded
             ? "Event Full — Join Waitlist"
-            : "Register for this Event"}
+            : "Reserve Your Spot"}
         </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <p className="text-xs text-slate-500">
           {eventBecameFull && !isEnded
-            ? "All spots are taken. Join the waitlist and staff can promote you if a spot opens."
-            : "Free admission. You will receive a QR ticket immediately."}
+            ? "All seats are taken. Join the waitlist to be promoted if a spot opens."
+            : "Free admission. Your QR pass is generated immediately."}
         </p>
       </div>
 
       {isEnded && (
-        <div className="rounded-lg border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-medium text-slate-700">
           This event has ended. Registration is closed.
         </div>
       )}
 
       {!isEnded && eventBecameFull && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-medium text-amber-950">
           This event is currently <strong>Full</strong>. Direct registration is
           disabled, but you can join the waitlist below.
         </div>
@@ -170,17 +170,17 @@ export function RegistrationForm({
       {formError && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
           <span>{formError}</span>
         </div>
       )}
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label
           htmlFor="fullName"
-          className="block text-sm font-medium text-slate-700"
+          className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
         >
           Full Name <span className="text-red-500">*</span>
         </label>
@@ -198,11 +198,11 @@ export function RegistrationForm({
             }
           }}
           disabled={formDisabled}
-          className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition ${
+          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
             fieldErrors.fullName
-              ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200"
-              : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          } disabled:bg-slate-100 disabled:text-slate-500`}
+              ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+          } disabled:bg-slate-100 disabled:text-slate-400`}
         />
         {fieldErrors.fullName && (
           <p className="text-xs font-medium text-red-600">
@@ -211,10 +211,10 @@ export function RegistrationForm({
         )}
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-slate-700"
+          className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
         >
           Email Address <span className="text-red-500">*</span>
         </label>
@@ -232,21 +232,23 @@ export function RegistrationForm({
             }
           }}
           disabled={formDisabled}
-          className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition ${
+          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
             fieldErrors.email
-              ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200"
-              : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          } disabled:bg-slate-100 disabled:text-slate-500`}
+              ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+          } disabled:bg-slate-100 disabled:text-slate-400`}
         />
         {fieldErrors.email && (
-          <p className="text-xs font-medium text-red-600">{fieldErrors.email}</p>
+          <p className="text-xs font-medium text-red-600">
+            {fieldErrors.email}
+          </p>
         )}
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label
           htmlFor="mobile"
-          className="block text-sm font-medium text-slate-700"
+          className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
         >
           Mobile Number (PH) <span className="text-red-500">*</span>
         </label>
@@ -266,36 +268,36 @@ export function RegistrationForm({
             }
           }}
           disabled={formDisabled}
-          className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none transition ${
+          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
             fieldErrors.mobile
-              ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200"
-              : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          } disabled:bg-slate-100 disabled:text-slate-500`}
+              ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+              : "border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+          } disabled:bg-slate-100 disabled:text-slate-400`}
         />
         {fieldErrors.mobile ? (
           <p className="text-xs font-medium text-red-600">
             {fieldErrors.mobile}
           </p>
         ) : (
-          <p className="text-xs text-slate-500">
+          <p className="text-[11px] text-slate-400">
             11 digits starting with 09 (e.g. 09171234567)
           </p>
         )}
       </div>
 
       {eventBecameFull && !isEnded ? (
-        <div className="space-y-2">
+        <div className="space-y-2.5 pt-1">
           <button
             type="button"
             disabled
-            className="w-full rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500 cursor-not-allowed"
+            className="w-full rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-400 cursor-not-allowed"
           >
             Register (Event Full)
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:bg-slate-300"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             Join Waitlist
@@ -305,10 +307,10 @@ export function RegistrationForm({
         <button
           type="submit"
           disabled={formDisabled}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isEnded ? "Event Ended" : "Register Now"}
+          {isEnded ? "Event Ended" : "Complete Registration"}
         </button>
       )}
     </form>

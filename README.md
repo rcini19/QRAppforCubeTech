@@ -50,7 +50,7 @@ Seeded with bcrypt-hashed passwords (`prisma/seed.ts`):
 
 | Role | Username | Password | Permissions |
 | :--- | :--- | :--- | :--- |
-| **Organizer** | `organizer` | `Organizer123!` | Full access: create/edit/close events, dashboard, CSV export, attendee management, check-in, undo check-in, audit log |
+| **Organizer** | `organizer` | `Organizer123!` | Full access: create/edit/close events, manage staff accounts (`/staff/users`), dashboard, CSV export, attendee management, check-in, undo check-in, audit log |
 | **Door Staff** | `doorstaff` | `DoorStaff123!` | Check-in screen, attendee list, dashboard view (cannot create/edit events or view audit log) |
 
 ### Seeded Demo Events

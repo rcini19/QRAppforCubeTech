@@ -9,7 +9,9 @@ export async function recordAuditLog(params: {
     | "registration_cancelled"
     | "waitlist_promoted"
     | "check_in"
-    | "undo_check_in";
+    | "undo_check_in"
+    | "staff_created"
+    | "staff_deleted";
   targetId: string;
   details?: string;
 }) {

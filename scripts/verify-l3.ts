@@ -59,6 +59,32 @@ async function main() {
   });
   assert(doorAuditRes.status === 403, "Door staff blocked from viewing audit log (403)");
 
+  const doorUsersRes = await fetch(`${BASE}/api/staff/users`, {
+    headers: { Cookie: doorCookie },
+  });
+  assert(doorUsersRes.status === 403, "Door staff blocked from managing staff accounts (403)");
+
+  // Organizer can create a new door staff account and delete it
+  const newStaffUsername = `tempstaff_${Date.now()}`;
+  const createStaffRes = await fetch(`${BASE}/api/staff/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: orgCookie },
+    body: JSON.stringify({
+      name: "Temp Door Staff",
+      username: newStaffUsername,
+      password: "TempPassword123!",
+      role: "door_staff",
+    }),
+  });
+  assert(createStaffRes.status === 201, "Organizer can create a new staff account");
+  const { user: createdStaff } = await createStaffRes.json();
+
+  const deleteStaffRes = await fetch(`${BASE}/api/staff/users/${createdStaff.id}`, {
+    method: "DELETE",
+    headers: { Cookie: orgCookie },
+  });
+  assert(deleteStaffRes.ok, "Organizer can remove a staff account");
+
   // 3. Organizer creates a 1-spot event for last-spot race test
   const raceEvRes = await fetch(`${BASE}/api/staff/events`, {
     method: "POST",

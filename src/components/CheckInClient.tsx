@@ -53,7 +53,10 @@ export function CheckInClient({
   const [scanCooldown, setScanCooldown] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
+  const scannerRef = useRef<{
+    stop: () => Promise<void>;
+    clear: () => void;
+  } | null>(null);
   const cooldownRef = useRef(false);
   const selectedEventIdRef = useRef(selectedEventId);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,56 +66,65 @@ export function CheckInClient({
   }, [selectedEventId]);
 
   const selectedEvent = eventList.find((e) => e.id === selectedEventId);
+  const progressPct =
+    selectedEvent && selectedEvent.registeredCount > 0
+      ? Math.round(
+          (selectedEvent.checkedInCount / selectedEvent.registeredCount) * 100
+        )
+      : 0;
 
-  const submitCode = useCallback(async (codeToCheck: string, fromCamera = false) => {
-    const trimmed = codeToCheck.trim();
-    const activeEventId = selectedEventIdRef.current;
-    if (!trimmed || !activeEventId) return;
+  const submitCode = useCallback(
+    async (codeToCheck: string, fromCamera = false) => {
+      const trimmed = codeToCheck.trim();
+      const activeEventId = selectedEventIdRef.current;
+      if (!trimmed || !activeEventId) return;
 
-    setLoading(true);
-    try {
-      const res = await fetch("/api/staff/checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventId: activeEventId,
-          ticketCode: trimmed,
-        }),
-      });
-      const data = (await res.json()) as CheckInResult;
-      setResult(data);
+      setLoading(true);
+      try {
+        const res = await fetch("/api/staff/checkin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventId: activeEventId,
+            ticketCode: trimmed,
+          }),
+        });
+        const data = (await res.json()) as CheckInResult;
+        setResult(data);
 
-      if (
-        typeof data.checkedInCount === "number" &&
-        typeof data.registeredCount === "number"
-      ) {
-        setEventList((prev) =>
-          prev.map((ev) =>
-            ev.id === activeEventId
-              ? {
-                  ...ev,
-                  checkedInCount: data.checkedInCount!,
-                  registeredCount: data.registeredCount!,
-                }
-              : ev
-          )
-        );
+        if (
+          typeof data.checkedInCount === "number" &&
+          typeof data.registeredCount === "number"
+        ) {
+          setEventList((prev) =>
+            prev.map((ev) =>
+              ev.id === activeEventId
+                ? {
+                    ...ev,
+                    checkedInCount: data.checkedInCount!,
+                    registeredCount: data.registeredCount!,
+                  }
+                : ev
+            )
+          );
+        }
+
+        setTicketCode("");
+        if (!fromCamera) {
+          inputRef.current?.focus();
+        }
+      } catch {
+        setResult({
+          outcome: "invalid",
+          message: "Network Error",
+          detail: "Could not reach the server. Please try again.",
+        });
+      } finally {
+        setLoading(false);
       }
-
-      setTicketCode("");
-      if (!fromCamera) {
-        inputRef.current?.focus();
-      }
-    } catch {
-      setResult({
-        outcome: "invalid",
-        message: "Network Error",
-        detail: "Could not reach the server. Please try again.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   const stopCamera = useCallback(async () => {
     if (resetTimerRef.current) {
@@ -160,15 +172,12 @@ export function CheckInClient({
 
             await submitCode(decodedText, true);
 
-            // Show result for ~2 seconds, then automatically get ready for the next scan
             resetTimerRef.current = setTimeout(() => {
               cooldownRef.current = false;
               setScanCooldown(false);
             }, 2000);
           },
-          () => {
-            // Per-frame decode miss is expected while aiming camera
-          }
+          () => {}
         );
       } catch (err) {
         if (!cancelled) {
@@ -209,17 +218,20 @@ export function CheckInClient({
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="card-surface overflow-hidden">
+        {/* Top Live Counter Bar */}
+        <div className="bg-slate-950 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Door Check-in</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Scan a QR ticket with your camera or enter the code manually.
+            <h1 className="text-lg font-extrabold tracking-tight">
+              Door Check-in Console
+            </h1>
+            <p className="text-xs text-slate-400">
+              Scan a QR pass or enter the ticket code manually
             </p>
           </div>
           {selectedEvent && (
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-sm font-bold text-emerald-800">
-              <Users className="h-4 w-4 text-emerald-600" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3.5 py-1.5 text-sm font-bold text-emerald-300 tabular-nums">
+              <Users className="h-4 w-4 text-emerald-400" />
               <span>
                 {selectedEvent.checkedInCount} / {selectedEvent.registeredCount}{" "}
                 checked in
@@ -228,120 +240,136 @@ export function CheckInClient({
           )}
         </div>
 
-        <div className="space-y-1">
-          <label
-            htmlFor="eventSelect"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Event
-          </label>
-          <select
-            id="eventSelect"
-            value={selectedEventId}
-            onChange={(e) => {
-              setSelectedEventId(e.target.value);
-              setResult(null);
-            }}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          >
-            {eventList.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.title} ({formatManilaDate(ev.startsAt)},{" "}
-                {formatManilaTime(ev.startsAt)})
-              </option>
-            ))}
-          </select>
+        {/* Live Progress Strip */}
+        <div className="h-1.5 w-full bg-slate-200">
+          <div
+            className="h-full bg-emerald-500 transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
 
-        {/* Camera QR Scanner Toggle (Level 3) */}
-        <div className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">
-              Camera QR Scanner
-            </span>
-            {cameraActive ? (
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
-              >
-                <CameraOff className="h-3.5 w-3.5" />
-                Stop Camera
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={startCamera}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                <Camera className="h-3.5 w-3.5" />
-                Start Camera Scanner
-              </button>
+        <div className="p-6 space-y-5">
+          {/* Event Picker */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="eventSelect"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+            >
+              Active Event
+            </label>
+            <select
+              id="eventSelect"
+              value={selectedEventId}
+              onChange={(e) => {
+                setSelectedEventId(e.target.value);
+                setResult(null);
+              }}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+            >
+              {eventList.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.title} ({formatManilaDate(ev.startsAt)},{" "}
+                  {formatManilaTime(ev.startsAt)})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Camera QR Scanner */}
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-sm font-bold text-slate-900">
+                  Camera QR Scanner
+                </div>
+                <div className="text-xs text-slate-500">
+                  Auto-resets 2s after each scan
+                </div>
+              </div>
+              {cameraActive ? (
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                >
+                  <CameraOff className="h-3.5 w-3.5" />
+                  Stop Camera
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startCamera}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Start Camera
+                </button>
+              )}
+            </div>
+
+            {cameraError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                {cameraError}
+              </div>
+            )}
+
+            {cameraActive && (
+              <div className="space-y-2">
+                <div
+                  id="qr-reader"
+                  className="overflow-hidden rounded-xl border-2 border-indigo-500/40 bg-black shadow-inner"
+                />
+                <p className="text-center text-xs font-medium text-slate-500">
+                  {scanCooldown
+                    ? "Scanned! Ready for next attendee in a moment..."
+                    : "Point camera at an attendee's QR pass"}
+                </p>
+              </div>
             )}
           </div>
 
-          {cameraError && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              {cameraError}
-            </div>
-          )}
-
-          {cameraActive && (
-            <div className="space-y-2">
-              <div
-                id="qr-reader"
-                className="overflow-hidden rounded-xl border border-slate-300 bg-black"
-              />
-              <p className="text-center text-xs text-slate-500">
-                {scanCooldown
-                  ? "Scanned! Getting ready for next attendee..."
-                  : "Point camera at an attendee's QR ticket"}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Manual Code Entry (always available fallback) */}
-        <form onSubmit={handleSubmit} className="space-y-2 pt-2 border-t border-slate-100">
-          <label
-            htmlFor="ticketCodeInput"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Manual / USB Scanner Entry
-          </label>
-          <div className="flex gap-2">
-            <input
-              ref={inputRef}
-              id="ticketCodeInput"
-              type="text"
-              autoFocus
-              placeholder="Enter or scan code (e.g. CDM-7K3P9Q2X8M4R)"
-              value={ticketCode}
-              onChange={(e) => setTicketCode(e.target.value.toUpperCase())}
-              className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm uppercase outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
-            <button
-              type="submit"
-              disabled={loading || !ticketCode.trim() || !selectedEventId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300"
+          {/* Manual / USB Scanner Entry */}
+          <form onSubmit={handleSubmit} className="space-y-2">
+            <label
+              htmlFor="ticketCodeInput"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
             >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ScanLine className="h-4 w-4" />
-              )}
-              Check In
-            </button>
-          </div>
-        </form>
+              Manual / USB Scanner Entry
+            </label>
+            <div className="flex gap-2">
+              <input
+                ref={inputRef}
+                id="ticketCodeInput"
+                type="text"
+                autoFocus
+                placeholder="CDM-7K3P9Q2X8M4R"
+                value={ticketCode}
+                onChange={(e) => setTicketCode(e.target.value.toUpperCase())}
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-sm uppercase outline-none transition focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+              />
+              <button
+                type="submit"
+                disabled={loading || !ticketCode.trim() || !selectedEventId}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-40"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ScanLine className="h-4 w-4" />
+                )}
+                Check In
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
-      {/* Result Banner — icon + text + color */}
+      {/* High-Visibility Result Banner (icon + text + color) */}
       {result && (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-2xl border-2 p-6 shadow-sm ${
+          className={`rounded-3xl border-2 p-6 shadow-elevated ${
             result.outcome === "checked_in"
               ? "border-emerald-500 bg-emerald-50 text-emerald-950"
               : result.outcome === "already_checked_in"
@@ -349,26 +377,38 @@ export function CheckInClient({
                 : "border-red-500 bg-red-50 text-red-950"
           }`}
         >
-          <div className="flex items-start gap-3.5">
-            {result.outcome === "checked_in" && (
-              <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-600" />
-            )}
-            {result.outcome === "already_checked_in" && (
-              <AlertTriangle className="h-8 w-8 shrink-0 text-amber-600" />
-            )}
-            {(result.outcome === "invalid" ||
-              result.outcome === "not_confirmed") && (
-              <XCircle className="h-8 w-8 shrink-0 text-red-600" />
-            )}
+          <div className="flex items-start gap-4">
+            <div
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                result.outcome === "checked_in"
+                  ? "bg-emerald-500 text-white"
+                  : result.outcome === "already_checked_in"
+                    ? "bg-amber-500 text-white"
+                    : "bg-red-500 text-white"
+              }`}
+            >
+              {result.outcome === "checked_in" && (
+                <CheckCircle2 className="h-7 w-7" />
+              )}
+              {result.outcome === "already_checked_in" && (
+                <AlertTriangle className="h-7 w-7" />
+              )}
+              {(result.outcome === "invalid" ||
+                result.outcome === "not_confirmed") && (
+                <XCircle className="h-7 w-7" />
+              )}
+            </div>
 
             <div className="space-y-1">
-              <div className="text-xl font-bold">{result.message}</div>
+              <div className="text-2xl font-extrabold tracking-tight">
+                {result.message}
+              </div>
               {result.attendeeName && (
-                <div className="text-base font-semibold">
+                <div className="text-base font-bold">
                   {result.attendeeName}
                   {result.ticketCode && (
-                    <span className="ml-2 font-mono text-xs opacity-75">
-                      ({result.ticketCode})
+                    <span className="ml-2 rounded-md bg-black/10 px-2 py-0.5 font-mono text-xs">
+                      {result.ticketCode}
                     </span>
                   )}
                 </div>

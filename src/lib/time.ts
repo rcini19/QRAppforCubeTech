@@ -23,6 +23,21 @@ export function formatManilaDateTime(date: Date | string): string {
   return `${formatManilaDate(date)}, ${formatManilaTime(date)} PHT`;
 }
 
+export function getManilaMonthDay(date: Date | string): {
+  month: string;
+  day: string;
+} {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: MANILA_TZ,
+    month: "short",
+    day: "2-digit",
+  }).formatToParts(new Date(date));
+  return {
+    month: (parts.find((p) => p.type === "month")?.value ?? "").toUpperCase(),
+    day: parts.find((p) => p.type === "day")?.value ?? "",
+  };
+}
+
 export function getManilaDateKey(date: Date | string): string {
   // Returns YYYY-MM-DD in Asia/Manila
   return new Intl.DateTimeFormat("en-CA", {
