@@ -2,7 +2,9 @@
 
 A full-stack web application where organizers create capacity-limited events, attendees register for free QR code tickets, and door staff scan or enter ticket codes to check attendees in — built in **Asia/Manila (UTC+8)** local time.
 
-**Level Reached:** **Level 3 · Advanced** (All Level 1, Level 2, and all 6 Level 3 features implemented; ready for HTTPS deployment via Docker / Render).
+**Level Reached:** **Level 3 · Advanced** (All Level 1, Level 2, and all 6 Level 3 features implemented and deployed over HTTPS).
+
+**Live Demo URL (HTTPS):** https://qr-appfor-cube-tech.vercel.app
 
 ---
 
@@ -178,7 +180,7 @@ npx tsx scripts/verify-l3.ts
 - [x] **PASS** — Sequential or guessed ticket codes are rejected; codes are 60-bit cryptographically random; lookup & check-in are rate-limited.
 - [x] **PASS** — Registration and waitlist-promotion emails send via Nodemailer (Ethereal sandbox or Mailtrap/Resend SMTP) with embedded QR code.
 - [x] **PASS** — Door staff cannot create/edit events or view audit log (`403`); Organizer can.
-- [ ] **PENDING EXTERNAL HOSTING** — Deployment configuration (`Dockerfile` + `render.yaml`) is ready; deploy to Render/Railway/Vercel to obtain a live HTTPS URL for phone camera testing.
+- [x] **PASS** — Deployed live over HTTPS at https://qr-appfor-cube-tech.vercel.app (works on phones including camera QR scanning).
 
 ---
 
